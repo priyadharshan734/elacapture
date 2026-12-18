@@ -1,0 +1,177 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      :root { color-scheme: light; font-family: Arial, sans-serif; color: #30241e; background: #f7f1e4; }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      main { width: min(940px, calc(100% - 32px)); margin: 40px auto; }
+      header { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 24px; }
+      h1 { margin: 8px 0 0; color: #6b1020; font: 500 34px Georgia, serif; }
+      .eyebrow { color: #927d56; font-size: 11px; font-weight: bold; letter-spacing: .14em; }
+      .login, .review { padding: 22px; border: 1px solid #e1d2b5; background: #fffdf8; }
+      .login { display: grid; gap: 12px; max-width: 430px; margin: 50px auto; }
+      label { display: grid; gap: 7px; color: #594635; font-size: 13px; }
+      input { min-height: 42px; padding: 9px; border: 1px solid #c9b99d; font-size: 15px; }
+      button { min-height: 38px; padding: 8px 13px; border: 1px solid #c9a24b; background: #6b1020; color: #fffaf0; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: wait; }
+      .toolbar { display: flex; justify-content: space-between; gap: 12px; margin: 20px 0; }
+      .error { min-height: 20px; color: #9c1b2c; font-size: 13px; }
+      .list { display: grid; gap: 14px; }
+      .review h2 { margin: 0; color: #6b1020; font: 500 22px Georgia, serif; }
+      .review-head { display: flex; justify-content: space-between; gap: 12px; }
+      .review time, .meta { color: #756a5f; font-size: 12px; }
+      .review p { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .review img { width: min(220px, 100%); max-height: 220px; object-fit: cover; border: 2px solid #c9a24b; }
+      .actions { display: flex; gap: 8px; border-top: 1px solid #e7dcc9; padding-top: 14px; }
+      .actions .reject { border-color: #9c1b2c; background: #fff; color: #6b1020; }
+      .empty { padding: 50px 20px; border: 1px solid #e1d2b5; background: #fffdf8; text-align: center; }
+      @media (max-width: 600px) {
+        main { margin-top: 24px; }
+        header { align-items: start; flex-direction: column; }
+        h1 { font-size: 29px; }
+        .review-head { flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div><span class="eyebrow">ELA CAPTURE · CUSTOMER FEEDBACK</span><h1>Review approvals</h1></div>
+      </header>
+      <section id="login" class="login">
+        <label for="token">Admin access token<input id="token" type="password" autocomplete="current-password"></label>
+        <button id="login-button" type="button">Open pending reviews</button>
+        <div id="error" class="error" role="alert"></div>
+      </section>
+      <section id="dashboard" hidden>
+        <div class="toolbar"><span id="count" class="meta"></span><button id="logout" type="button">Sign out</button></div>
+        <div id="error-dashboard" class="error" role="alert"></div>
+        <div id="reviews" class="list"></div>
+      </section>
+    </main>
+    <script>
+      let accessToken = "";
+      const login = document.getElementById("login");
+      const dashboard = document.getElementById("dashboard");
+      const errorBox = document.getElementById("error");
+      const dashboardError = document.getElementById("error-dashboard");
+      const reviewList = document.getElementById("reviews");
+      const labels = ["Photo quality", "Video quality", "Team behaviour", "Delivery time", "Value for money"];
+
+      function showError(element, error) {
+        element.textContent = error && error.message ? error.message : String(error || "Something went wrong.");
+      }
+
+      function loadReviews(token) {
+        errorBox.textContent = "";
+        dashboardError.textContent = "";
+        document.getElementById("login-button").disabled = true;
+        google.script.run
+          .withSuccessHandler((reviews) => {
+            accessToken = token;
+            login.hidden = true;
+            dashboard.hidden = false;
+            renderReviews(reviews);
+          })
+          .withFailureHandler((error) => {
+            showError(errorBox, error);
+            document.getElementById("login-button").disabled = false;
+          })
+          .adminListPendingReviews(token);
+      }
+
+      function addText(parent, tag, text, className) {
+        const element = document.createElement(tag);
+        element.textContent = text || "";
+        if (className) element.className = className;
+        parent.appendChild(element);
+        return element;
+      }
+
+      function renderReviews(reviews) {
+        reviewList.replaceChildren();
+        document.getElementById("count").textContent = `${reviews.length} pending ${reviews.length === 1 ? "review" : "reviews"}`;
+        if (!reviews.length) {
+          addText(reviewList, "p", "There are no reviews waiting for approval.", "empty");
+          return;
+        }
+        reviews.forEach((item) => {
+          const card = document.createElement("article");
+          card.className = "review";
+          const head = document.createElement("div");
+          head.className = "review-head";
+          const title = document.createElement("div");
+          addText(title, "h2", item.name);
+          addText(title, "div", `${item.event} · ${item.rating}/5 stars`, "meta");
+          head.appendChild(title);
+          addText(head, "time", new Date(item.submittedAt).toLocaleString());
+          card.appendChild(head);
+          if (item.contact) addText(card, "p", `Contact: ${item.contact}`, "meta");
+          addText(card, "p", item.liked);
+          if (item.improve) addText(card, "p", `Suggested improvement: ${item.improve}`);
+          if (item.recommend) addText(card, "p", `Would recommend: ${item.recommend}`);
+          const ratingSummary = labels.map((label) => `${label}: ${item.ratings[label] ? `${item.ratings[label]}/5` : "not rated"}`).join(" · ");
+          addText(card, "p", `Service ratings: ${ratingSummary}`, "meta");
+          if (item.photoUrl) {
+            const image = document.createElement("img");
+            image.src = item.photoUrl;
+            image.alt = "Customer-submitted review photo";
+            image.loading = "lazy";
+            card.appendChild(image);
+          }
+          addText(card, "p", item.consent ? "Display consent: yes" : "Display consent: no");
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const approve = document.createElement("button");
+          approve.textContent = item.consent ? "Approve and publish" : "Consent required to publish";
+          approve.disabled = !item.consent;
+          approve.addEventListener("click", () => updateStatus(item.id, "Approved", approve, reject));
+          const reject = document.createElement("button");
+          reject.textContent = "Reject";
+          reject.className = "reject";
+          reject.addEventListener("click", () => updateStatus(item.id, "Rejected", approve, reject));
+          actions.append(approve, reject);
+          card.appendChild(actions);
+          reviewList.appendChild(card);
+        });
+      }
+
+      function updateStatus(id, status, approve, reject) {
+        dashboardError.textContent = "";
+        approve.disabled = true;
+        reject.disabled = true;
+        google.script.run
+          .withSuccessHandler(() => loadReviews(accessToken))
+          .withFailureHandler((error) => {
+            showError(dashboardError, error);
+            approve.disabled = false;
+            reject.disabled = false;
+          })
+          .adminSetReviewStatus(accessToken, id, status);
+      }
+
+      document.getElementById("login-button").addEventListener("click", () => {
+        const token = document.getElementById("token").value;
+        if (!token) {
+          showError(errorBox, "Enter the admin access token.");
+          return;
+        }
+        loadReviews(token);
+      });
+      document.getElementById("token").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("login-button").click();
+      });
+      document.getElementById("logout").addEventListener("click", () => {
+        accessToken = "";
+        document.getElementById("token").value = "";
+        dashboard.hidden = true;
+        login.hidden = false;
+        document.getElementById("login-button").disabled = false;
+      });
+    </script>
+  </body>
+</html>

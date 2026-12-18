@@ -1,22 +1,26 @@
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { A11y, Autoplay, Pagination } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/pagination";
 import {
   Album,
-  Aperture,
   Baby,
-  Box,
   Building2,
-  Cake,
   Camera,
-  Clapperboard,
   Drone,
-  Film,
-  Gem,
-  GraduationCap,
-  Heart,
-  HeartHandshake,
-  Laptop,
+  Link,
+  PartyPopper,
+  Video,
 } from "lucide-react";
+
+const GalleryLoginPage = lazy(() => import("./private-gallery/PrivateGallery.jsx")
+  .then((module) => ({ default: module.GalleryLoginPage })));
+const ClientGalleryPage = lazy(() => import("./private-gallery/PrivateGallery.jsx")
+  .then((module) => ({ default: module.ClientGalleryPage })));
+const GalleryAdminPage = lazy(() => import("./private-gallery/PrivateGallery.jsx")
+  .then((module) => ({ default: module.GalleryAdminPage })));
 
 const t = (english) => english;
 const imageUrl = (id, width = 1000) =>
@@ -27,7 +31,6 @@ const placeholderImage = (label) =>
   )}`;
 
 const mediaImages = {
-  hero: placeholderImage("Add Wedding Hero Photo"),
   packages: [
     placeholderImage("Package 1 Photo"),
     placeholderImage("Package 2 Photo"),
@@ -86,6 +89,35 @@ const galleryItems = categories.flatMap((category) =>
     title: index === 0 ? "The first light" : "A moment to keep",
   })),
 );
+const heroSlides = [
+  {
+    image: "photo-1583939003579-730e3918a45a",
+    title: ["Capturing Your Traditions & Celebrations", "உங்கள் பாரம்பரியத்தையும் கொண்டாட்டங்களையும் படம் பிடிக்கிறோம்"],
+    description: ["Warm, honest photographs for the moments your family will tell stories about.", "உங்கள் குடும்பம் தலைமுறைகள் கடந்தும் பேசும் தருணங்களுக்கான அன்பான, உண்மையான புகைப்படங்கள்."],
+    alt: ["A couple celebrating their wedding in warm afternoon light", "மாலை ஒளியில் திருமணத்தை மகிழ்ச்சியாகக் கொண்டாடும் மணமக்கள்"],
+  },
+  {
+    image: "photo-1606800052052-a08af7148866",
+    title: ["Every Wedding, Told Beautifully", "உங்கள் திருமணக் கதையை அழகாகப் பதிவு செய்கிறோம்"],
+    description: ["From the first ritual to the final dance, we capture the moments that make your day yours.", "முதல் சடங்கிலிருந்து இறுதி நடனம் வரை, உங்கள் நாளின் ஒவ்வொரு தருணத்தையும் பதிவு செய்கிறோம்."],
+    alt: ["A joyful wedding celebration with family", "குடும்பத்துடன் மகிழ்ச்சியாகக் கொண்டாடும் திருமணம்"],
+  },
+  {
+    image: "photo-1519741497674-611481863552",
+    title: ["Your Family Story, Framed Forever", "குடும்ப நினைவுகளை என்றும் பாதுகாப்போம்"],
+    description: ["Thoughtful photographs and films to keep your most meaningful celebrations close.", "உங்கள் அருமையான கொண்டாட்டங்களை என்றும் நினைவில் வைத்திருக்கும் புகைப்படங்களும் திரைப்படங்களும்."],
+    alt: ["A couple sharing a meaningful wedding moment", "முக்கியமான திருமணத் தருணத்தைப் பகிரும் மணமக்கள்"],
+  },
+];
+
+const portfolioFilters = [
+  { id: "all", en: "All", ta: "அனைத்தும்" },
+  { id: "wedding", en: "Wedding", ta: "திருமணம்" },
+  { id: "reception", en: "Reception", ta: "வரவேற்பு" },
+  { id: "prewedding", en: "Pre-Wedding", ta: "முன் திருமணம்" },
+  { id: "candid", en: "Candid", ta: "கேண்டிட்" },
+  { id: "albums", en: "Albums", ta: "ஆல்பங்கள்" },
+];
 
 const posts = [
   { date: "12.08.26", category: "WEDDINGS", image: "photo-1606800052052-a08af7148866", en: "Best Poses for Tamil Wedding Photos", ta: "தமிழ்த் திருமணப் படங்களுக்கான அழகான போஸ்கள்", excerpt: ["Natural, joyful frames that feel like you — from the first look to the last dance.", "உங்களுக்கே உரிய இயல்பான மகிழ்ச்சியான தருணங்கள் — முதல் பார்வை முதல் இறுதி நடனம் வரை."] },
@@ -101,72 +133,68 @@ const albumPages = [
 ];
 
 const socials = ["instagram", "facebook", "youtube"];
+const footerSocials = ["instagram", "facebook", "youtube", "whatsapp"];
+const footerServices = [
+  "Wedding Photo / Video",
+  "Pre / Post Wedding & Engagement",
+  "Baby, Maternity & Birthday",
+  "Events & Functions",
+  "Corporate & Product Shoot",
+  "Cinematic Video & Editing",
+  "Drone & Real Estate",
+  "Album Design & Digital Marketing",
+];
 const instagramUrl = "https://www.instagram.com/ela_sivaom/";
 const facebookUrl = "https://www.facebook.com/p/Ela-Capture-100071858212820/";
-const adminWhatsAppNumber = "918608337304";
+const youtubeUrl = "https://www.youtube.com/";
+const adminWhatsAppNumber = "918778250699";
 const bookingStorageKey = "ela-capture-bookings";
+const feedbackApiUrl = import.meta.env.VITE_FEEDBACK_API_URL || "";
+const googleReviewUrl = import.meta.env.VITE_GOOGLE_REVIEW_URL
+  || "https://www.google.com/maps/search/?api=1&query=Ela%20Capture%2C%20Erode%2C%20Tamil%20Nadu";
 const packageDetails = [
   {
     id: "1",
-    name: ["Package 1", "தொகுப்பு 1"],
-    length: ["WEDDING", "திருமணம்"],
-    price: "₹59,999",
+    name: ["Basic Package", "அடிப்படை தொகுப்பு"],
+    length: ["SMALL PLOTS, HOUSES & FLATS", "சிறிய நிலங்கள், வீடுகள் & அடுக்குமாடிகள்"],
+    price: "₹3,000 – ₹6,000",
     items: [
-      ["Traditional Photography", "பாரம்பரிய புகைப்படம்"], ["Traditional Videography", "பாரம்பரிய வீடியோகிராஃபி"],
-      ["Wedding Highlights", "திருமண சிறப்புத் தொகுப்பு"], ["Full Length Wedding Video", "முழு நீள திருமண வீடியோ"],
-      ["Premium Album (1)", "பிரீமியம் ஆல்பம் (1)"], ["Coffee Table Albums (2)", "காஃபி டேபிள் ஆல்பங்கள் (2)"],
-      ["Frames & Calendars", "பிரேம்கள் & காலெண்டர்கள்"], ["Pre/Post Wedding Shoot", "திருமணத்துக்கு முன்/பின் புகைப்படம்"],
+      ["15 to 20 edited aerial photos", "15 முதல் 20 எடிட்டிங் செய்யப்பட்ட வான்வழிப் படங்கள்"],
+      ["1 short video, 30 to 60 seconds", "30 முதல் 60 வினாடிகள் கொண்ட 1 குறும்படம்"],
+      ["Basic editing and music", "அடிப்படை எடிட்டிங் மற்றும் இசை"],
+      ["1 hour on site", "இடத்தில் 1 மணி நேரம்"],
+      ["Delivery in 2 to 3 days", "2 முதல் 3 நாட்களில் வழங்குதல்"],
     ],
   },
   {
     id: "2",
-    name: ["Package 2", "தொகுப்பு 2"],
-    length: ["MOST POPULAR", "மிகப் பிரபலமானது"],
-    price: "₹1,49,999",
+    name: ["Standard Package", "நிலையான தொகுப்பு"],
+    length: ["VILLAS, FARMHOUSES & LAYOUTS", "வில்லா, பண்ணை வீடுகள் & லேஅவுட்கள்"],
+    price: "₹8,000 – ₹15,000",
     featured: true,
     items: [
-      ["Traditional Photography", "பாரம்பரிய புகைப்படம்"], ["Traditional Videography", "பாரம்பரிய வீடியோகிராஃபி"],
-      ["Candid Photography", "கேண்டிட் புகைப்படம்"], ["Candid Videography + Drone", "கேண்டிட் வீடியோகிராஃபி + ட்ரோன்"],
-      ["Cinematic Teaser", "சினிமாடிக் டீசர்"], ["High-end Retouched Images", "உயர்தர எடிட்டிங் செய்யப்பட்ட படங்கள்"],
-      ["Cinematic Wedding Highlights", "சினிமாடிக் திருமண சிறப்புத் தொகுப்பு"], ["Cinematic Wedding Story", "சினிமாடிக் திருமணக்கதை"],
-      ["Full Length Wedding Video", "முழு நீள திருமண வீடியோ"], ["Save the Date Video", "தேதி நினைவூட்டல் வீடியோ"],
-      ["Premium Album (1)", "பிரீமியம் ஆல்பம் (1)"], ["Coffee Table Albums (2)", "காஃபி டேபிள் ஆல்பங்கள் (2)"],
-      ["Frames & Calendars", "பிரேம்கள் & காலெண்டர்கள்"], ["3 Wedding Reels", "3 திருமண ரீல்கள்"],
-      ["Pre/Post Wedding Shoot", "திருமணத்துக்கு முன்/பின் புகைப்படம்"], ["Save the Date / Cinematic Song", "தேதி நினைவூட்டல் / சினிமாடிக் பாடல்"],
+      ["30 to 40 edited aerial photos", "30 முதல் 40 எடிட்டிங் செய்யப்பட்ட வான்வழிப் படங்கள்"],
+      ["Top-down and boundary shots", "மேல் பார்வை மற்றும் எல்லைக் காட்சிகள்"],
+      ["1 to 2 minute cinematic video", "1 முதல் 2 நிமிட சினிமாடிக் வீடியோ"],
+      ["Color grading, music and logo", "கலர் கிரேடிங், இசை மற்றும் லோகோ"],
+      ["Vertical reel for Instagram/WhatsApp", "இன்ஸ்டாகிராம்/வாட்ஸ்அப்பிற்கான செங்குத்து ரீல்"],
+      ["2 to 3 hours on site", "இடத்தில் 2 முதல் 3 மணி நேரம்"],
+      ["Delivery in 3 to 4 days", "3 முதல் 4 நாட்களில் வழங்குதல்"],
     ],
   },
   {
     id: "3",
-    name: ["Package 3", "தொகுப்பு 3"],
-    length: ["WEDDING", "திருமணம்"],
-    price: "₹99,999",
+    name: ["Premium Package", "பிரீமியம் தொகுப்பு"],
+    length: ["LARGE PROJECTS & COMMERCIAL SITES", "பெரிய திட்டங்கள் & வணிகத் தளங்கள்"],
+    price: "₹20,000 – ₹50,000+",
     items: [
-      ["Traditional Photography", "பாரம்பரிய புகைப்படம்"], ["Traditional Videography", "பாரம்பரிய வீடியோகிராஃபி"],
-      ["Candid Photography", "கேண்டிட் புகைப்படம்"], ["Wedding Highlights", "திருமண சிறப்புத் தொகுப்பு"],
-      ["Full Length Wedding Video", "முழு நீள திருமண வீடியோ"], ["High-end Retouched Images", "உயர்தர எடிட்டிங் செய்யப்பட்ட படங்கள்"],
-      ["Premium Album (1)", "பிரீமியம் ஆல்பம் (1)"], ["Coffee Table Albums (2)", "காஃபி டேபிள் ஆல்பங்கள் (2)"],
-      ["Frames & Calendars", "பிரேம்கள் & காலெண்டர்கள்"], ["Pre/Post Wedding Shoot", "திருமணத்துக்கு முன்/பின் புகைப்படம்"],
-    ],
-  },
-  {
-    id: "4",
-    name: ["Package 4", "தொகுப்பு 4"],
-    length: ["WEDDING & RECEPTION", "திருமணம் & வரவேற்பு"],
-    price: "₹1,30,000",
-    items: [
-      ["WEDDING TEAM", "திருமண குழு"], ["1 Traditional Photographer", "1 பாரம்பரிய புகைப்படக்கலைஞர்"],
-      ["1 Traditional Videographer", "1 பாரம்பரிய வீடியோ கலைஞர்"], ["1 Candid Cinematographer", "1 கேண்டிட் சினிமாடோகிராஃபர்"],
-      ["1 Candid Photographer", "1 கேண்டிட் புகைப்படக்கலைஞர்"], ["RECEPTION TEAM", "வரவேற்பு குழு"],
-      ["1 Traditional Photographer", "1 பாரம்பரிய புகைப்படக்கலைஞர்"], ["1 Traditional Videographer", "1 பாரம்பரிய வீடியோ கலைஞர்"],
-      ["1 Candid Cinematographer", "1 கேண்டிட் சினிமாடோகிராஃபர்"], ["1 Candid Photographer", "1 கேண்டிட் புகைப்படக்கலைஞர்"],
-      ["DELIVERABLES", "வழங்கப்படுபவை"], ["2 Premium Canvera Albums — 12x36, 160 pages, 450 traditional + candid photos", "2 பிரீமியம் கேன்வேரா ஆல்பங்கள் — 12x36, 160 பக்கங்கள், 450 பாரம்பரிய + கேண்டிட் படங்கள்"],
-      ["4K Traditional Video for Wedding & Reception", "திருமணம் & வரவேற்புக்கு 4K பாரம்பரிய வீடியோ"], ["1 4K Cinematography Highlight Video (4–5 min)", "1 4K சினிமாடோகிராஃபி சிறப்புத் தொகுப்பு (4–5 நிமிடம்)"],
-      ["1 Teaser Cut Video", "1 டீசர் வீடியோ"], ["1 Couple Magazine (30 photos)", "1 தம்பதியர் மேகசின் (30 படங்கள்)"],
-      ["1 Save the Date Video (for pre-wedding only)", "1 சேவ் தி டேட் வீடியோ (முன் திருமணப் படப்பிடிப்புக்கு மட்டும்)"],
-      ["Full event images (JPEG format)", "முழு நிகழ்வு படங்கள் (JPEG வடிவம்)"], ["30 Social Media Pictures", "30 சமூக ஊடகப் படங்கள்"],
-      ["E-Album", "மின்னணு ஆல்பம்"], ["2 Frames (18x12) or 1 Frame (16x24)", "2 பிரேம்கள் (18x12) அல்லது 1 பிரேம் (16x24)"], ["1 Pen drive", "1 பென் டிரைவ்"],
-      ["COMPLIMENTARY", "இலவச கூடுதல் சேவைகள்"], ["Drone — 1 session for Reception", "ட்ரோன் — வரவேற்புக்கு 1 அமர்வு"],
-      ["2 Replica Mini Albums", "2 ரெப்ளிகா மினி ஆல்பங்கள்"], ["4 Hrs Pre or Post Wedding Shoot (before/after 30 days)", "4 மணி நேர முன்/பின் திருமணப் படப்பிடிப்பு (30 நாட்களுக்கு முன் அல்லது பின்)"], ["2 Calendars", "2 காலெண்டர்கள்"],
+      ["60+ edited photos", "60க்கும் மேற்பட்ட எடிட்டிங் செய்யப்பட்ட படங்கள்"],
+      ["3 to 5 minute full property video", "3 முதல் 5 நிமிட முழு சொத்து வீடியோ"],
+      ["4K quality and short promo reel", "4K தரம் மற்றும் குறும் விளம்பர ரீல்"],
+      ["Voiceover or text overlays", "குரல் பின்னணி அல்லது உரை மேலடுக்கு"],
+      ["Property boundary marking and location map overlay", "சொத்து எல்லைக் குறி மற்றும் இட வரைபட மேலடுக்கு"],
+      ["Sunrise or sunset shoot", "சூரிய உதயம் அல்லது மறைவு படப்பிடிப்பு"],
+      ["Half day or full day on site", "இடத்தில் அரை நாள் அல்லது முழு நாள்"],
     ],
   },
 ];
@@ -182,27 +210,43 @@ function useLanguage() {
   return { lang: "en" };
 }
 
+function goToSection(sectionId) {
+  window.location.hash = sectionId;
+  window.setTimeout(() => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 50);
+}
+
 function SocialIcon({ name }) {
   const icons = {
     instagram: <><rect x="4" y="4" width="12" height="12" rx="3" /><circle cx="10" cy="10" r="3" /><circle cx="14" cy="6.5" r=".7" fill="currentColor" stroke="none" /></>,
     facebook: <path d="M12.5 7H11V5.8c0-.5.3-.7.8-.7h.8V3h-1.4C9.4 3 9 4.5 9 5.7V7H7.5v2H9v6h2V9h1.4l.1-2Z" />,
     youtube: <><rect x="3" y="5" width="14" height="10" rx="3" /><path d="m8 7.8 4.5 2.2L8 12.2V7.8Z" fill="currentColor" stroke="none" /></>,
+    whatsapp: <><path d="M16.2 3.7A8.1 8.1 0 0 0 3.7 13l-1.1 4.1 4.2-1.1a8.1 8.1 0 1 0 9.4-12.3Z" /><path d="M7.1 6.7c-.2-.3-.4-.3-.6-.3h-.4c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.8s.8 2.1.9 2.2c.1.2 1.5 2.4 3.6 3.2 1.8.7 2.1.5 2.5.5s1.3-.5 1.5-1.1.2-1 .1-1.1-.2-.2-.5-.3l-1.6-.8c-.2-.1-.4-.1-.5.2-.1.2-.6.8-.7 1-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.5-1.7-.1-.2 0-.4.1-.5.1-.1.2-.3.4-.4.1-.1.2-.2.2-.4.1-.1 0-.3 0-.4l-.7-1.2Z" /></>,
+  };
+  const links = {
+    instagram: instagramUrl,
+    facebook: facebookUrl,
+    youtube: youtubeUrl,
+    whatsapp: `https://wa.me/${adminWhatsAppNumber}`,
   };
   return (
-    <a className="social-link" href={name === "instagram" ? instagramUrl : name === "facebook" ? facebookUrl : `https://www.${name}.com/`} aria-label={name} target="_blank" rel="noreferrer">
+    <a className="social-link" href={links[name]} aria-label={name} target="_blank" rel="noreferrer">
       <svg viewBox="0 0 20 20" aria-hidden="true">{icons[name]}</svg>
     </a>
   );
 }
 
-function Reveal({ children, className = "", delay = 0 }) {
+function Reveal({ children, className = "", delay = 0, ...props }) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <motion.div
+      {...props}
       className={className}
-      initial={{ opacity: 0, y: 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
+      whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.14 }}
-      transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -231,28 +275,14 @@ function KolamDivider({ className = "" }) {
   );
 }
 
-function MangoGarland() {
-  return (
-    <div className="mango-garland" aria-hidden="true">
-      <svg viewBox="0 0 1440 58" preserveAspectRatio="none">
-        <path className="garland-string" d="M0 5 Q720 88 1440 5" />
-        {Array.from({ length: 19 }, (_, index) => {
-          const x = 25 + index * 77;
-          const y = 7 + Math.sin((index / 18) * Math.PI) * 35;
-          return <g className="mango-leaf" key={x} transform={`translate(${x} ${y}) rotate(${index % 2 ? 36 : -36})`}><path d="M0 0C-8-10-7-19 0-23 7-19 8-10 0 0Z" /><path d="M0-2v-17" /></g>;
-        })}
-      </svg>
-    </div>
-  );
-}
-
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const links = [
     ["Home", "#home"],
     ["About", "#about"],
     ["Portfolio", "#portfolio"],
-    ["Services", "#services"],
+    ["Services", "#events"],
+    ["Feedback", "#feedback"],
     ["Blog", "#blog"],
     ["Contact", "#contact"],
   ];
@@ -287,28 +317,62 @@ function Gopuram() {
 
 function Hero() {
   const { lang } = useLanguage();
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const heroSlide = heroSlides[heroSlideIndex];
+  const prefersReducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const intervalId = window.setInterval(() => {
+      setHeroSlideIndex((index) => (index + 1) % heroSlides.length);
+    }, 3000);
+    return () => window.clearInterval(intervalId);
+  }, [prefersReducedMotion]);
   return (
     <>
-      <MangoGarland />
-      <section className="hero page-wrap hero-with-background" id="home" style={{ "--hero-photo": `url("${mediaImages.hero}")` }}>
-        <div className="hero-background" aria-hidden="true" />
-        <div className="hero-copy hero-copy-on-photo">
-          <span className="eyebrow">{t("TAMIL NADU · PHOTOGRAPHY · FILM", "தமிழ்நாடு · புகைப்படம் · திரைப்படம்", lang)}</span>
-          <h1 lang={lang}>{t("Capturing Your Traditions & Celebrations", "உங்கள் பாரம்பரியத்தையும் கொண்டாட்டங்களையும் படம் பிடிக்கிறோம்", lang)}<span className="hero-period">.</span></h1>
-          <p className="hero-location">{t("In Erode, Tamil Nadu", "ஈரோடு, தமிழ்நாட்டில்", lang)}</p>
-          <p className="hero-description">{t("Warm, honest photographs for the moments your family will tell stories about.", "உங்கள் குடும்பம் தலைமுறைகள் கடந்தும் பேசும் தருணங்களுக்கான அன்பான, உண்மையான புகைப்படங்கள்.", lang)}</p>
-          <a className="button" href="#contact">{t("BOOK NOW", "முன்பதிவு செய்ய", lang)} <span aria-hidden="true">↗</span></a>
-          <span className="hero-index">ERODE <i /> TAMIL NADU</span>
-        </div>
-        <div className="hero-image-wrap">
-          <Gopuram />
-          <div className="hero-frame">
-            <img className="hero-image" src={imageUrl("photo-1583939003579-730e3918a45a", 1300)} alt={t("A couple celebrating their wedding in warm afternoon light", "மாலை ஒளியில் திருமணத்தை மகிழ்ச்சியாகக் கொண்டாடும் மணமக்கள்", lang)} fetchPriority="high" />
+      <section className="hero page-wrap" id="home">
+        <Reveal className="hero-copy-reveal">
+          <div className="hero-copy">
+            <span className="eyebrow">{t("TAMIL NADU · PHOTOGRAPHY · FILM", "தமிழ்நாடு · புகைப்படம் · திரைப்படம்", lang)}</span>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                className="hero-text-transition"
+                key={`${heroSlideIndex}-${lang}`}
+                style={{ transformOrigin: "left center", backfaceVisibility: "hidden" }}
+                initial={prefersReducedMotion ? false : { opacity: 0, rotateY: -82 }}
+                animate={{ opacity: 1, rotateY: 0 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, rotateY: 82 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.8, ease: [0.45, 0, 0.55, 1] }}
+              >
+                <h1 lang={lang}>{t(heroSlide.title[0], heroSlide.title[1], lang)}<span className="hero-period">.</span></h1>
+                <p className="hero-location">{t("In Erode, Tamil Nadu", "ஈரோடு, தமிழ்நாட்டில்", lang)}</p>
+                <p className="hero-description">{t(heroSlide.description[0], heroSlide.description[1], lang)}</p>
+              </motion.div>
+            </AnimatePresence>
+            <a className="button" href="#events" onClick={(event) => { event.preventDefault(); goToSection("events"); }}>{t("BOOK NOW", "முன்பதிவு செய்ய", lang)} <span aria-hidden="true">↗</span></a>
           </div>
-          <div className="hero-image-caption"><span>{t("A DAY FULL OF MEANING", "அர்த்தம் நிறைந்த நாள்", lang)}</span><span>ERODE · 11°20'N</span></div>
-          <div className="hero-seal" aria-hidden="true"><span>ROOTED IN TRADITION<br />MADE TO BE KEPT</span><b>✳</b></div>
-        </div>
-        <a className="scroll-cue" href="#about"><span>{t("SCROLL TO EXPLORE", "தொடர்ந்து பார்க்க", lang)}</span><i /></a>
+        </Reveal>
+        <Reveal className="hero-image-reveal" delay={0.12}>
+          <div className="hero-image-wrap">
+            <Gopuram />
+            <div className="hero-frame">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.img
+                  className="hero-image"
+                  key={heroSlide.image}
+                  style={{ transformOrigin: "left center", backfaceVisibility: "hidden" }}
+                  src={imageUrl(heroSlide.image, 1300)}
+                  alt={t(heroSlide.alt[0], heroSlide.alt[1], lang)}
+                  fetchPriority={heroSlideIndex === 0 ? "high" : "auto"}
+                  initial={prefersReducedMotion ? false : { opacity: 0, rotateY: -82 }}
+                  animate={{ opacity: 1, rotateY: 0 }}
+                  exit={prefersReducedMotion ? undefined : { opacity: 0, rotateY: 82 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.8, ease: [0.45, 0, 0.55, 1] }}
+                />
+              </AnimatePresence>
+            </div>
+            <div className="hero-seal" aria-hidden="true"><b>✳</b></div>
+          </div>
+        </Reveal>
       </section>
     </>
   );
@@ -339,26 +403,21 @@ function About() {
   );
 }
 
+const services = [
+  { Icon: Camera, en: "Wedding Photo / Video", detail: "Full wedding coverage, photos and film." },
+  { Icon: Link, en: "Pre / Post Wedding & Engagement", detail: "Couple shoots and ring exchange." },
+  { Icon: Baby, en: "Baby, Maternity & Birthday", detail: "Baby, mother, and birthday portraits." },
+  { Icon: PartyPopper, en: "Events & Functions", detail: "Anniversary, house warming, school and college events." },
+  { Icon: Building2, en: "Corporate & Product Shoot", detail: "Office events, team portraits, and product photos." },
+  { Icon: Video, en: "Cinematic Video & Editing", detail: "Movie-style videos and editing." },
+  { Icon: Drone, en: "Drone & Real Estate", detail: "Aerial photos and videos." },
+  { Icon: Album, en: "Album Design & Digital Marketing", detail: "Custom albums, posts, and reels." },
+];
+
+const serviceSlug = (name) =>
+  name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 function EventShoots() {
-  const { lang } = useLanguage();
-  const services = [
-    { Icon: Camera, en: "Wedding Photo / Videography", ta: "திருமண புகைப்படம் / வீடியோ", detail: "Traditional and candid coverage of your wedding rituals, family, and celebration.", detailTa: "திருமணச் சடங்குகள், குடும்பம் மற்றும் கொண்டாட்டங்களை பாரம்பரியமாகவும் கேண்டிட் முறையிலும் பதிவு செய்கிறோம்." },
-    { Icon: Gem, en: "Pre / Post Wedding Shoot", ta: "திருமணத்திற்கு முன் / பின்", detail: "Relaxed couple portraits before or after your wedding day.", detailTa: "திருமண நாளுக்கு முன்போ பின்போ இயல்பான ஜோடி புகைப்படங்கள்." },
-    { Icon: Baby, en: "Toddlers & Baby Shoot", ta: "குழந்தைகள் புகைப்படம்", detail: "Gentle, playful portraits that capture your little one's growing years.", detailTa: "உங்கள் குழந்தையின் வளர்ச்சிப் பருவத்தை அன்பாகப் பதிவு செய்யும் புகைப்படங்கள்." },
-    { Icon: Aperture, en: "Events Photography", ta: "நிகழ்வு புகைப்படம்", detail: "Thoughtful coverage for family celebrations, cultural events, and gatherings.", detailTa: "குடும்ப விழாக்கள், பண்பாட்டு நிகழ்வுகள் மற்றும் சந்திப்புகளுக்கான புகைப்படப் பதிவு." },
-    { Icon: Clapperboard, en: "Cinematic Videography", ta: "சினிமாடிக் வீடியோ", detail: "A story-led film with the sounds, details, and feeling of your day.", detailTa: "உங்கள் நாளின் ஒலிகள், விவரங்கள் மற்றும் உணர்வுகளைச் சொல்லும் திரைப்படம்." },
-    { Icon: Drone, en: "Droneography / Real Estate", ta: "ட்ரோன் / ரியல் எஸ்டேட்", detail: "Aerial photo and video coverage for events, properties, and locations.", detailTa: "நிகழ்வுகள், வீடுகள் மற்றும் இடங்களுக்கான வான்வழி புகைப்படம் மற்றும் வீடியோ." },
-    { Icon: Album, en: "Album Design", ta: "ஆல்பம் வடிவமைப்பு", detail: "A carefully curated album layout made to revisit and share.", detailTa: "மீண்டும் பார்த்து பகிரக்கூடிய வகையில் கவனமாக வடிவமைக்கப்படும் ஆல்பம்." },
-    { Icon: Film, en: "Video Editing", ta: "வீடியோ எடிட்டிங்", detail: "Polished edits for event films, highlight reels, and social content.", detailTa: "நிகழ்வு திரைப்படங்கள், சிறப்புத் தொகுப்புகள் மற்றும் சமூக ஊடக உள்ளடக்கங்களுக்கான எடிட்டிங்." },
-    { Icon: Heart, en: "Anniversary / House Warming", ta: "ஆண்டு விழா / புதுமனை புகுவிழா", detail: "Celebrate milestones and new beginnings with warm, natural coverage.", detailTa: "மைல்கற்களையும் புதிய தொடக்கங்களையும் இயல்பான அன்புடன் பதிவு செய்கிறோம்." },
-    { Icon: HeartHandshake, en: "Engagement", ta: "நிச்சயதார்த்தம்", detail: "Keep the promises, family blessings, and joyful moments of your engagement.", detailTa: "நிச்சயதார்த்தத்தின் வாக்குறுதிகள், குடும்ப வாழ்த்துகள் மற்றும் மகிழ்ச்சியான தருணங்கள்." },
-    { Icon: Cake, en: "Birthday Shoot", ta: "பிறந்தநாள் புகைப்படம்", detail: "From little candles to a lively party, we capture the day as it unfolds.", detailTa: "சிறிய மெழுகுவர்த்திகள் முதல் கலகலப்பான விழா வரை அன்றைய மகிழ்ச்சியைப் பதிவு செய்கிறோம்." },
-    { Icon: Building2, en: "Corporate Shoot", ta: "கார்ப்பரேட் புகைப்படம்", detail: "Professional portraits and brand imagery for teams and businesses.", detailTa: "குழுக்கள் மற்றும் நிறுவனங்களுக்கான தொழில்முறை உருவப்படங்கள் மற்றும் பிராண்ட் படங்கள்." },
-    { Icon: Box, en: "Product / Documentary Shoot", ta: "தயாரிப்பு / ஆவணப்படம்", detail: "Clear product photography and documentary storytelling for your work.", detailTa: "உங்கள் தயாரிப்புகளுக்கான தெளிவான படங்கள் மற்றும் ஆவணக் கதைசொல்லல்." },
-    { Icon: Laptop, en: "Social Media Handling / Digital Marketing", ta: "சமூக ஊடகம் / டிஜிட்டல் மார்க்கெட்டிங்", detail: "Visual content and digital support to help your brand connect online.", detailTa: "உங்கள் பிராண்ட் இணையத்தில் மக்களைச் சென்றடைய காட்சிப்பட உள்ளடக்கம் மற்றும் டிஜிட்டல் ஆதரவு." },
-    { Icon: HeartHandshake, en: "Maternity Shoot", ta: "மகப்பேறு புகைப்படம்", detail: "Celebrate this special season with comfortable, heartfelt portraits.", detailTa: "இந்தச் சிறப்பான காலத்தை வசதியான, மனமார்ந்த புகைப்படங்களால் கொண்டாடுங்கள்." },
-    { Icon: GraduationCap, en: "School / College Events", ta: "பள்ளி / கல்லூரி நிகழ்வுகள்", detail: "Capture ceremonies, performances, and campus milestones for your community.", detailTa: "சமூகத்திற்கான விழாக்கள், நிகழ்ச்சிகள் மற்றும் வளாக மைல்கற்களைப் பதிவு செய்கிறோம்." },
-  ];
   const [selectedService, setSelectedService] = useState(null);
   useEffect(() => {
     if (!selectedService) return undefined;
@@ -372,19 +431,16 @@ function EventShoots() {
       document.body.classList.remove("lightbox-open");
     };
   }, [selectedService]);
-  const selectService = (service) => {
-    sessionStorage.setItem("ela-capture-selected-service", service.en);
-    window.dispatchEvent(new CustomEvent("ela-capture-service-selected"));
-  };
   const selectedServiceIndex = selectedService
     ? services.findIndex((service) => service.en === selectedService.en)
-    : -1;
+    : 0;
+  const SelectedServiceIcon = selectedService?.Icon;
   return (
     <section className="services-section section-space" id="events">
       <Reveal>
         <div className="services-title">
           <span />
-          <h2>Our Services<small>எங்கள் சேவைகள்</small></h2>
+          <h2>Our Services</h2>
           <span />
         </div>
         <KolamDivider className="services-kolam" />
@@ -394,33 +450,48 @@ function EventShoots() {
           const Icon = service.Icon;
           return (
           <Reveal key={service.en} delay={(index % 4) * 0.055}>
-            <button className={`service-card service-accent-${index % 5}`} onClick={() => setSelectedService(service)} aria-label={`${service.en} — ${service.ta}`}>
+            <button className={`service-card service-accent-${index % 5}`} onClick={() => setSelectedService(service)} aria-label={`${service.en}. ${service.detail}`}>
               <span className="service-icon" aria-hidden="true"><Icon size={25} strokeWidth={1.7} /></span>
-              <span className="service-card-copy"><strong>{service.en}</strong><small>{service.ta}</small></span>
-              <span className="service-enquire">{t("ENQUIRE", "விவரம்", lang)} <span aria-hidden="true">↗</span></span>
+              <span className="service-card-copy">
+                <strong>{service.en}</strong>
+                <span>{service.detail}</span>
+              </span>
+              <span className="service-enquire">ENQUIRE <span aria-hidden="true">↗</span></span>
             </button>
           </Reveal>
           );
         })}
       </div>
-      <div className="services-cta">
-        <p>{t("Do not see your event? Talk to us", "உங்கள் நிகழ்வு இங்கே இல்லையா? எங்களிடம் பேசுங்கள்", lang)}</p>
-        <a href="tel:+918608337304">☎ {t("CALL", "அழைக்க", lang)}</a>
-        <a href="https://wa.me/918608337304" target="_blank" rel="noreferrer">◉ WHATSAPP</a>
-      </div>
+      <Reveal className="services-cta">
+        <p>Do not see your event? Talk to us</p>
+        <a href="tel:+918778250699">☎ CALL</a>
+        <a href="https://wa.me/918778250699" target="_blank" rel="noreferrer">◉ WHATSAPP</a>
+      </Reveal>
       <AnimatePresence>
         {selectedService && (
           <motion.div className="service-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedService(null)}>
-            <motion.div className="service-modal" role="dialog" aria-modal="true" aria-labelledby="service-modal-title" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} onClick={(event) => event.stopPropagation()}>
-              <button className="service-modal-close" onClick={() => setSelectedService(null)} aria-label={t("Close", "மூடு", lang)}>×</button>
-              <img src={mediaImages.gallery[Math.max(0, selectedServiceIndex) % mediaImages.gallery.length].image} alt={`${selectedService.en} sample photo placeholder`} loading="lazy" />
+            <motion.div className={`service-modal service-accent-${selectedServiceIndex % 5}`} role="dialog" aria-modal="true" aria-labelledby="service-modal-title" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} onClick={(event) => event.stopPropagation()}>
+              <button className="service-modal-close" onClick={() => setSelectedService(null)} aria-label="Close">×</button>
               <div className="service-modal-copy">
-                <span className="eyebrow">{t("ELA CAPTURE SERVICES", "எலா கேப்ச்சர் சேவைகள்", lang)}</span>
+                <div className="service-modal-mark" aria-hidden="true">
+                  <span className="service-modal-index">SERVICE {String(selectedServiceIndex + 1).padStart(2, "0")}</span>
+                  <span className="service-modal-icon"><SelectedServiceIcon size={34} strokeWidth={1.6} /></span>
+                  <span className="service-modal-ornament">✳</span>
+                </div>
+                <span className="eyebrow">ELA CAPTURE · ERODE</span>
                 <h3 id="service-modal-title">{selectedService.en}</h3>
-                <p className="service-modal-tamil">{selectedService.ta}</p>
-                <strong className="service-includes-label">{t("WHAT’S INCLUDED", "சேவையில் அடங்குவது", lang)}</strong>
-                <p>{t(selectedService.detail, selectedService.detailTa, lang)}</p>
-                <a className="button" href="#contact" onClick={() => { selectService(selectedService); setSelectedService(null); }}>{t("BOOK THIS SERVICE", "இந்த சேவையை முன்பதிவு செய்யுங்கள்", lang)} <span>↗</span></a>
+                <p>{selectedService.detail}</p>
+                <a
+                  className="button"
+                  href={`#service-${serviceSlug(selectedService.en)}`}
+                  onClick={() => {
+                    sessionStorage.setItem("ela-capture-selected-service", selectedService.en);
+                    window.dispatchEvent(new CustomEvent("ela-capture-service-selected"));
+                    setSelectedService(null);
+                  }}
+                >
+                  BOOK THIS SERVICE <span>↗</span>
+                </a>
               </div>
             </motion.div>
           </motion.div>
@@ -432,7 +503,19 @@ function EventShoots() {
 
 function Portfolio({ activeFilter, setActiveFilter, selected, setSelected }) {
   const { lang } = useLanguage();
-  const visibleItems = activeFilter === "all" ? galleryItems : galleryItems.filter((item) => item.category === activeFilter);
+  const portfolioFilterGroups = {
+    reception: ["engagement", "wedding"],
+    prewedding: ["prewedding"],
+    candid: ["engagement", "prewedding", "wedding"],
+    albums: ["wedding"],
+  };
+  const visibleItems = activeFilter === "all"
+    ? galleryItems
+    : galleryItems.filter((item) => (
+      activeFilter === "wedding"
+        ? item.category === "wedding"
+        : portfolioFilterGroups[activeFilter]?.includes(item.category)
+    ));
   const touchStart = useRef(0);
   const selectedIndex = visibleItems.findIndex((item) => item.id === selected?.id);
 
@@ -463,8 +546,16 @@ function Portfolio({ activeFilter, setActiveFilter, selected, setSelected }) {
       <Reveal className="portfolio-intro">
         <p>{t("Rituals, little glances, happy tears — the moments between the moments.", "சடங்குகள், சின்னப் பார்வைகள், ஆனந்தக் கண்ணீர் — தருணங்களுக்கு இடையிலான தருணங்கள்.", lang)}</p>
         <div className="filter-list" role="group" aria-label="Filter portfolio by event">
-          <button className={activeFilter === "all" ? "filter-button active" : "filter-button"} onClick={() => setActiveFilter("all")} aria-pressed={activeFilter === "all"}>{t("All stories", "அனைத்தும்", lang)}</button>
-          {categories.map((category) => <button key={category.id} className={activeFilter === category.id ? "filter-button active" : "filter-button"} onClick={() => setActiveFilter(category.id)} aria-pressed={activeFilter === category.id}>{t(category.en, category.ta, lang)}</button>)}
+          {portfolioFilters.map((filter) => (
+            <button
+              key={filter.id}
+              className={activeFilter === filter.id ? "filter-button active" : "filter-button"}
+              onClick={() => setActiveFilter(filter.id)}
+              aria-pressed={activeFilter === filter.id}
+            >
+              {t(filter.en, filter.ta, lang)}
+            </button>
+          ))}
         </div>
       </Reveal>
       <motion.div layout className="gallery-grid">
@@ -475,8 +566,9 @@ function Portfolio({ activeFilter, setActiveFilter, selected, setSelected }) {
               <motion.button
                 layout
                 initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97 }}
+                viewport={{ once: true, amount: 0.08 }}
                 transition={{ duration: 0.32, delay: (index % 7) * 0.025 }}
                 className={`gallery-item gallery-shape-${index % 5}`}
                 key={item.id}
@@ -490,7 +582,7 @@ function Portfolio({ activeFilter, setActiveFilter, selected, setSelected }) {
           })}
         </AnimatePresence>
       </motion.div>
-      <div className="portfolio-foot"><span>{t("PHOTOGRAPHED WITH CARE IN ERODE", "ஈரோட்டில் அன்புடன் பதிவு செய்யப்பட்டது", lang)}</span><a href="#events">{t("EXPLORE EVERY OCCASION", "அனைத்து நிகழ்வுகளையும் பாருங்கள்", lang)} <span aria-hidden="true">↗</span></a></div>
+      <Reveal className="portfolio-foot"><span>{t("PHOTOGRAPHED WITH CARE IN ERODE", "ஈரோட்டில் அன்புடன் பதிவு செய்யப்பட்டது", lang)}</span><a href="#events">{t("EXPLORE EVERY OCCASION", "அனைத்து நிகழ்வுகளையும் பாருங்கள்", lang)} <span aria-hidden="true">↗</span></a></Reveal>
       <AnimatePresence>
         {selected && (
           <motion.div className="lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelected(null)} role="dialog" aria-modal="true" aria-label={t("Photo gallery", "புகைப்படத் தொகுப்பு", lang)}>
@@ -617,8 +709,8 @@ function Pricing() {
   return (
     <section className="pricing-section section-space" id="services">
       <Reveal className="pricing-heading">
-        <SectionTitle eyebrow={t("CLEAR, CONSIDERED, MADE FOR YOUR DAY", "தெளிவான, உங்கள் நாளுக்கான தொகுப்புகள்", lang)}>{t("Photography packages", "புகைப்படத் தொகுப்புகள்", lang)}</SectionTitle>
-        <p>{t("Thoughtful coverage, no surprises. Tell us what matters and we’ll make a package around it.", "எதிர்பாராத செலவுகள் இல்லாத அக்கறையான பதிவு. உங்கள் தேவைக்கேற்ப தொகுப்பை உருவாக்குகிறோம்.", lang)}</p>
+        <SectionTitle eyebrow={t("AERIAL PHOTO & VIDEO", "வான்வழி புகைப்படம் & வீடியோ", lang)}>{t("Drone packages", "ட்ரோன் தொகுப்புகள்", lang)}</SectionTitle>
+        <p>{t("Aerial coverage for homes, layouts, villas and commercial properties. Pricing may vary by property size, location and shoot requirements.", "வீடுகள், லேஅவுட்கள், வில்லாக்கள் மற்றும் வணிகத் தளங்களுக்கான வான்வழிப் பதிவு. சொத்து அளவு, இடம் மற்றும் படப்பிடிப்பு தேவைகளுக்கு ஏற்ப விலை மாறலாம்.", lang)}</p>
       </Reveal>
       <div className="pricing-carousel-head">
         <span>{t("SCROLL PACKAGES", "தொகுப்புகளை நகர்த்துங்கள்", lang)}</span>
@@ -634,18 +726,23 @@ function Pricing() {
           <div className="price-amount"><strong>{item.price}</strong><span>{t("ONWARDS", "முதல்", lang)}</span></div>
           <ul>{item.items.map(([en, ta], itemIndex) => <li key={`${en}-${itemIndex}`}>{t(en, ta, lang)}</li>)}</ul>
           <div className="package-card-actions">
-            <a className="package-link" href={`#package-${item.id}`}>{t("VIEW DETAILS", "விவரங்களைப் பாருங்கள்", lang)} <span>↗</span></a>
+            <a
+              className="package-link"
+              href="#service-drone-real-estate"
+              onClick={() => sessionStorage.setItem("ela-capture-selected-service", "Drone & Real Estate")}
+            >
+              {t("VIEW DETAILS", "விவரங்களைப் பாருங்கள்", lang)} <span>↗</span>
+            </a>
             <button
               className="package-link"
               type="button"
               onClick={() => setSelection(item)}
             >
-              {t("SELECT", "தேர்ந்தெடுக்கவும்", lang)} <span>↗</span>
+              {t("BOOK THIS PACKAGE", "இந்த தொகுப்பை முன்பதிவு செய்க", lang)} <span>↗</span>
             </button>
           </div>
         </Reveal>)}
       </div>
-      <p className="custom-package">{t("Need something different? We’ll shape a package around your celebration.", "வேறு தேவைகள் உள்ளதா? உங்கள் விழாவிற்கேற்ப தொகுப்பை உருவாக்குவோம்.", lang)} <a href="#contact">{t("Customize your package ↗", "உங்கள் தொகுப்பைத் தனிப்பயனாக்குங்கள் ↗", lang)}</a></p>
       <AnimatePresence>
         {selection && (
           <motion.div className="package-selection-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="presentation" onClick={() => setSelection(null)}>
@@ -660,11 +757,12 @@ function Pricing() {
                 href="#contact"
                 onClick={() => {
                   sessionStorage.setItem("ela-capture-selected-package", `${selection.name[0]} — ${selection.price}`);
+                  sessionStorage.setItem("ela-capture-selected-service", "Drone & Real Estate");
                   window.dispatchEvent(new CustomEvent("ela-capture-package-selected"));
                   setSelection(null);
                 }}
               >
-                {t("CONTINUE", "தொடரவும்", lang)} <span>↗</span>
+                {t("CONTINUE TO BOOK", "முன்பதிவைத் தொடரவும்", lang)} <span>↗</span>
               </a>
             </motion.div>
           </motion.div>
@@ -679,7 +777,9 @@ function PackageDetailsPage({ packageId }) {
   const item = packageDetails.find((pkg) => pkg.id === packageId) || packageDetails[0];
   const selectPackage = () => {
     sessionStorage.setItem("ela-capture-selected-package", `${item.name[0]} — ${item.price}`);
+    sessionStorage.setItem("ela-capture-selected-service", "Drone & Real Estate");
     window.dispatchEvent(new CustomEvent("ela-capture-package-selected"));
+    window.dispatchEvent(new CustomEvent("ela-capture-service-selected"));
   };
 
   return (
@@ -707,6 +807,87 @@ function PackageDetailsPage({ packageId }) {
             <a className="whatsapp-package-link" href={`https://wa.me/${adminWhatsAppNumber}?text=${encodeURIComponent(`Vanakkam, I am interested in ${item.name[0]} — ${item.price}.`)}`} target="_blank" rel="noreferrer">{t("ASK ON WHATSAPP", "வாட்ஸ்அப்பில் கேளுங்கள்", lang)}</a>
           </div>
         </div>
+      </div>
+    </main>
+  );
+}
+
+function ServiceDetailsPage({ serviceId }) {
+  const { lang } = useLanguage();
+  const service = services.find((item) => serviceSlug(item.en) === serviceId);
+
+  if (!service) {
+    return (
+      <main className="package-details-page">
+        <div className="package-details-shell">
+          <button className="package-back" type="button" onClick={() => goToSection("events")}>← BACK TO OUR SERVICES</button>
+          <div className="package-details-card">
+            <h1>Service not found</h1>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const serviceIndex = services.findIndex((item) => item.en === service.en);
+  const Icon = service.Icon;
+
+  return (
+    <main className="package-details-page service-details-page">
+      <div className="package-details-shell service-details-shell">
+        <button className="package-back" type="button" onClick={() => goToSection("events")}>← BACK TO OUR SERVICES</button>
+        <div className="package-details-card service-details-card">
+          <img
+            className="service-details-image"
+            src={mediaImages.gallery[serviceIndex % mediaImages.gallery.length].image}
+            alt={`${service.en} example`}
+          />
+          <div className="service-details-copy">
+            <span className="eyebrow">ELA CAPTURE SERVICES</span>
+            <span className="service-icon" aria-hidden="true"><Icon size={25} strokeWidth={1.7} /></span>
+            <h1>{service.en}</h1>
+            <strong className="service-includes-label">WHAT’S INCLUDED</strong>
+            <p>{t(service.detail, service.detailTa, lang)}</p>
+          </div>
+        </div>
+        {serviceId === serviceSlug("Drone & Real Estate") && (
+          <section className="service-packages" aria-labelledby="service-packages-title">
+            <div className="service-packages-heading">
+              <span className="eyebrow">PACKAGE OPTIONS</span>
+              <h2 id="service-packages-title">Drone & Real Estate Packages</h2>
+              <p>Compare aerial photo and video packages for properties, layouts and commercial sites.</p>
+            </div>
+            <div className="service-package-grid">
+              {packageDetails.map((item) => (
+                <article className={`service-package-card${item.featured ? " featured" : ""}`} key={item.id}>
+                  <span className="eyebrow">{item.length[0]}</span>
+                  <h3>{item.name[0]}</h3>
+                  <strong className="service-package-price">{item.price}</strong>
+                  <ul>
+                    {item.items.map(([en], index) => {
+                      const isSubheading = ["WEDDING TEAM", "RECEPTION TEAM", "DELIVERABLES", "COMPLIMENTARY"].includes(en);
+                      return <li className={isSubheading ? "service-package-subheading" : ""} key={`${en}-${index}`}>{en}</li>;
+                    })}
+                  </ul>
+                  <a
+                    className="button"
+                    href="#contact"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      sessionStorage.setItem("ela-capture-selected-package", `${item.name[0]} — ${item.price}`);
+                      sessionStorage.setItem("ela-capture-selected-service", "Drone & Real Estate");
+                      window.dispatchEvent(new CustomEvent("ela-capture-package-selected"));
+                      window.dispatchEvent(new CustomEvent("ela-capture-service-selected"));
+                      goToSection("contact");
+                    }}
+                  >
+                    SELECT PACKAGE <span aria-hidden="true">↗</span>
+                  </a>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );
@@ -742,17 +923,17 @@ function WorkGallery() {
   return (
     <section className="work-gallery section-space" id="portfolio">
       <Reveal><SectionTitle eyebrow={t("SELECTED MOMENTS", "தேர்ந்தெடுக்கப்பட்ட தருணங்கள்", lang)} centered>{t("Our work", "எங்கள் படைப்புகள்", lang)}</SectionTitle></Reveal>
-      <div className="work-filter" aria-label={t("Filter portfolio", "படத்தொகுப்பை வடிகட்டுங்கள்", lang)}>
+      <Reveal className="work-filter" role="group" aria-label={t("Filter portfolio", "படத்தொகுப்பை வடிகட்டுங்கள்", lang)}>
         {categories.map((category) => <button className={filter === category ? "active" : ""} key={category} onClick={() => { setFilter(category); setSelectedIndex(null); }}>{category}</button>)}
-      </div>
-      <div className="work-grid">
+      </Reveal>
+      <Reveal className="work-grid">
         {visibleItems.map((item, index) => (
           <button className="work-grid-item" key={`${item.category}-${index}`} onClick={() => setSelectedIndex(index)} aria-label={`Open ${item.alt}`}>
             <img src={item.image} alt={item.alt} loading="lazy" />
             <span>{item.category}</span>
           </button>
         ))}
-      </div>
+      </Reveal>
       {selectedIndex !== null && (
         <div
           className="work-lightbox"
@@ -818,14 +999,14 @@ function VideoShowcase() {
 function SocialStrip() {
   return (
     <section className="social-strip">
-      <h2>{`Follow Us · @ela_sivaom`}</h2>
-      <div className="social-strip-grid">
+      <Reveal><h2>{`Follow Us · @ela_sivaom`}</h2></Reveal>
+      <Reveal className="social-strip-grid">
         {mediaImages.social.map((photo, index) => (
           <a href={instagramUrl} target="_blank" rel="noreferrer" key={photo.alt} aria-label={`Open Instagram photo ${index + 1}`}>
             <img src={photo.image} alt={photo.alt} loading="lazy" />
           </a>
         ))}
-      </div>
+      </Reveal>
     </section>
   );
 }
@@ -847,16 +1028,202 @@ function HowItWorks() {
 }
 
 function Testimonials() {
-  const { lang } = useLanguage();
-  const quotes = [
-    { quote: "They caught every little thing we didn't even know we wanted to remember. The whole family cried looking through the album.", tamil: "நாங்கள் நினைவில் வைக்க நினைக்காத சின்னச் சின்ன தருணங்களையும் அழகாகப் பதிவு செய்தார்கள். ஆல்பத்தைப் பார்த்து குடும்பமே நெகிழ்ந்தது.", name: "Meenakshi & Arun", event: "ERODE WEDDING · 2025" },
-    { quote: "Our parents felt so comfortable. Nothing felt staged — it felt like our family, on our happiest day.", tamil: "எங்கள் பெற்றோர்கள் மிகவும் இயல்பாக உணர்ந்தார்கள். எதுவும் செயற்கையாக இல்லை — எங்கள் குடும்பத்தின் மகிழ்ச்சியான நாளாகவே இருந்தது.", name: "Priya & Karthik", event: "THANJAVUR WEDDING · 2025" },
-    { quote: "The muhurtham photographs are now the first thing everyone asks to see when they visit.", tamil: "வீட்டிற்கு வருபவர்கள் முதலில் பார்க்க விரும்புவது எங்கள் முகூர்த்தப் படங்களைத்தான்.", name: "Lakshmi & Suresh", event: "TRICHY WEDDING · 2024" },
+  const sampleReviews = [
+    { review: "They caught every little thing we didn't even know we wanted to remember. The whole family cried looking through the album.", name: "Meenakshi & Arun", event: "Erode Wedding · 2025", rating: 5, photo: imageUrl("photo-1534528741775-53994a69daeb", 160) },
+    { review: "Our parents felt so comfortable. Nothing felt staged — it felt like our family, on our happiest day.", name: "Priya & Karthik", event: "Thanjavur Wedding · 2025", rating: 5, photo: imageUrl("photo-1500648767791-00dcc994a43e", 160) },
+    { review: "The muhurtham photographs are now the first thing everyone asks to see when they visit.", name: "Lakshmi & Suresh", event: "Trichy Wedding · 2024", rating: 5, photo: imageUrl("photo-1531123897727-8f129e1688ce", 160) },
   ];
+  const [reviews, setReviews] = useState(feedbackApiUrl ? [] : sampleReviews);
+  const [reviewsLoading, setReviewsLoading] = useState(Boolean(feedbackApiUrl));
+
+  useEffect(() => {
+    if (!feedbackApiUrl) return undefined;
+    const callback = `elaReviews_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement("script");
+    let active = true;
+    const cleanup = () => {
+      delete window[callback];
+      script.remove();
+    };
+    const timeout = window.setTimeout(() => {
+      if (active) setReviewsLoading(false);
+      cleanup();
+    }, 10000);
+    window[callback] = (result) => {
+      window.clearTimeout(timeout);
+      if (result && result.ok && Array.isArray(result.items)) {
+        setReviews(result.items.map((review) => ({
+          ...review,
+          photo: review.photo || imageUrl("photo-1534528741775-53994a69daeb", 160),
+        })));
+      }
+      if (active) setReviewsLoading(false);
+      cleanup();
+    };
+    const separator = feedbackApiUrl.includes("?") ? "&" : "?";
+    script.src = `${feedbackApiUrl}${separator}callback=${callback}`;
+    script.onerror = () => {
+      window.clearTimeout(timeout);
+      if (active) setReviewsLoading(false);
+      cleanup();
+    };
+    document.body.appendChild(script);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      cleanup();
+    };
+  }, []);
+
+  const [rating, setRating] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [notificationWarning, setNotificationWarning] = useState("");
+
+  const submitFeedback = async (event) => {
+    event.preventDefault();
+    if (!feedbackApiUrl) {
+      setFormError("Feedback is not connected yet. Please contact the studio directly.");
+      return;
+    }
+    if (!rating) {
+      setFormError("Please choose an overall star rating.");
+      return;
+    }
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setSubmitting(true);
+    setFormError("");
+    setNotificationWarning("");
+    try {
+      const payload = {
+        name: formData.get("name"),
+        contact: "",
+        event: formData.get("event"),
+        rating,
+        ratings: {},
+        liked: formData.get("message"),
+        improve: "",
+        recommend: "",
+        consent: formData.get("consent") === "on",
+        requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      };
+      const result = await new Promise((resolve, reject) => {
+        const frame = document.querySelector("#feedback-submit-frame");
+        const timeout = window.setTimeout(() => {
+          window.removeEventListener("message", receiveMessage);
+          reject(new Error("We couldn't confirm your submission. Please try again."));
+        }, 45000);
+        const receiveMessage = (messageEvent) => {
+          const result = messageEvent.data;
+          if (!result || result.type !== "ela-feedback-result" || result.nonce !== payload.requestId) return;
+          window.clearTimeout(timeout);
+          window.removeEventListener("message", receiveMessage);
+          if (result.ok) resolve(result);
+          else reject(new Error(result.message || "Your feedback could not be submitted. Please try again."));
+        };
+        window.addEventListener("message", receiveMessage);
+        const hiddenForm = document.createElement("form");
+        hiddenForm.method = "POST";
+        hiddenForm.action = feedbackApiUrl;
+        hiddenForm.target = frame.name;
+        hiddenForm.enctype = "application/x-www-form-urlencoded";
+        hiddenForm.style.display = "none";
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "payload";
+        input.value = JSON.stringify(payload);
+        hiddenForm.appendChild(input);
+        document.body.appendChild(hiddenForm);
+        hiddenForm.submit();
+        hiddenForm.remove();
+      });
+      form.reset();
+      setRating(0);
+      if (!result.notificationSent) {
+        setNotificationWarning("Your feedback was saved, but the studio email notification could not be sent.");
+      }
+      setSubmitted(true);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Your feedback could not be submitted.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <section className="testimonials section-space">
-      <Reveal><SectionTitle eyebrow={t("KIND WORDS, KEPT CLOSE", "மனதிற்கு நெருக்கமான வார்த்தைகள்", lang)} centered>{t("From one family to another", "ஒரு குடும்பத்திடமிருந்து மற்றொன்றிற்கு", lang)}</SectionTitle></Reveal>
-      <div className="testimonial-grid">{quotes.map((quote, index) => <Reveal key={quote.name} delay={index * 0.07}><article className="quote-card"><span className="stars" aria-label="5 out of 5 stars">★★★★★</span><p lang={lang}>{t(`“${quote.quote}”`, `“${quote.tamil}”`, lang)}</p><span className="quote-rule" /><strong>{quote.name}</strong><small>{quote.event}</small></article></Reveal>)}</div>
+    <section className="testimonials section-space" id="feedback">
+      <Reveal className="feedback-header">
+        <h2>What Our Clients Say</h2>
+        <span className="feedback-heading-rule" />
+      </Reveal>
+      <div className="feedback-layout">
+        <Reveal className="feedback-reviews">
+          {reviews.length ? (
+            <Swiper
+              className="testimonial-slider"
+              modules={[Autoplay, Pagination, A11y]}
+              slidesPerView={1}
+              spaceBetween={18}
+              loop={reviews.length > 1}
+              autoplay={{ delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true }}
+              pagination={{ clickable: true }}
+              aria-label="Customer testimonials"
+            >
+              {reviews.map((review, index) => (
+                <SwiperSlide key={`${review.name}-${index}`}>
+                  <article className="quote-card">
+                    <img className="review-avatar" src={review.photo} alt="" loading="lazy" />
+                    <span className="stars" aria-label={`${review.rating} out of 5 stars`}>{"★".repeat(review.rating)}</span>
+                    <p>{`“${review.review}”`}</p>
+                    <strong>{review.name}</strong>
+                    <small>{review.event}</small>
+                  </article>
+                </SwiperSlide>
+              ))}
+            </Swiper>
+          ) : <p className="feedback-empty">{reviewsLoading ? "Loading client reviews..." : "New reviews will appear here after approval."}</p>}
+        </Reveal>
+        <Reveal className="feedback-form-wrap">
+          <div className="feedback-form-heading">
+            <span className="eyebrow">YOUR STORY HELPS US GROW</span>
+            <h3 id="feedback-form-title">Share Your Experience</h3>
+          </div>
+          {submitted ? (
+            <div className="feedback-thanks" role="status">
+              <span aria-hidden="true">✳</span>
+              <h4>Thank you for sharing your experience!</h4>
+              <p>Your feedback has been received and will appear on the website only after approval.</p>
+              {notificationWarning && <p className="feedback-error">{notificationWarning}</p>}
+              <button type="button" className="text-link" onClick={() => setSubmitted(false)}>Share another review ↗</button>
+            </div>
+          ) : (
+            <form className="feedback-form" onSubmit={submitFeedback}>
+              <label>Your name <span>*</span><input name="name" autoComplete="name" maxLength="80" required placeholder="How should we call you?" /></label>
+              <label>Event type <span>*</span>
+                <select name="event" required defaultValue="">
+                  <option value="" disabled>Select your event</option>
+                  {["Wedding", "Engagement", "Baby shower / Seemantham", "Birthday", "House warming", "Other"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </label>
+              <fieldset className="overall-rating">
+                <legend>Star rating <span>*</span></legend>
+                <div role="radiogroup" aria-label="Star rating">
+                  {[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" role="radio" aria-checked={rating === value} aria-label={`${value} star${value === 1 ? "" : "s"}`} className={value <= rating ? "is-selected" : ""} onClick={() => setRating(value)}>★</button>)}
+                  <span>{rating ? `${rating} out of 5` : "Choose a rating"}</span>
+                </div>
+              </fieldset>
+              <label>Message <span>*</span><textarea name="message" maxLength="1000" rows="4" required placeholder="Share a little about your experience..." /></label>
+              <label className="feedback-consent"><input name="consent" type="checkbox" /><span>Allow us to show my review if approved by the studio.</span></label>
+              {formError && <p className="feedback-error" role="alert">{formError}</p>}
+              <button className="button feedback-submit" type="submit" disabled={submitting}>{submitting ? "SUBMITTING..." : "SUBMIT"} <span aria-hidden="true">{submitting ? "…" : "↗"}</span></button>
+            </form>
+          )}
+        </Reveal>
+      </div>
+      <Reveal className="google-review-reveal"><a className="button google-review-button" href={googleReviewUrl} target="_blank" rel="noreferrer">LEAVE A GOOGLE REVIEW <span aria-hidden="true">↗</span></a></Reveal>
+      <iframe id="feedback-submit-frame" name="feedback-submit-frame" title="Feedback submission" className="feedback-submit-frame" aria-hidden="true" tabIndex="-1" />
     </section>
   );
 }
@@ -926,7 +1293,7 @@ function Journal() {
         <img src={imageUrl(post.image, 650)} alt="" loading="lazy" />
         <div className="post-content"><div className="post-meta"><span>{post.date}</span><i />{post.category}</div><h3>{t(post.en, post.ta, lang)}</h3><p>{post.excerpt[lang === "ta" ? 1 : 0]}</p><a href="#contact">{t("READ THE STORY", "கட்டுரையைப் படியுங்கள்", lang)} <span aria-hidden="true">↗</span></a></div>
       </article></Reveal>)}</div>
-      <a className="button journal-button" href="#blog">{t("VIEW ALL STORIES", "அனைத்துக் கதைகளையும் பாருங்கள்", lang)} <span aria-hidden="true">↗</span></a>
+      <Reveal><a className="button journal-button" href="#blog">{t("VIEW ALL STORIES", "அனைத்துக் கதைகளையும் பாருங்கள்", lang)} <span aria-hidden="true">↗</span></a></Reveal>
     </section>
   );
 }
@@ -936,30 +1303,24 @@ function InstagramFeed() {
   const photos = ["photo-1606800052052-a08af7148866", "photo-1591604466107-ec97de577aff", "photo-1519741497674-611481863552", "photo-1529636798458-92182e662485"];
   return (
     <section className="instagram-section section-space">
-      <div className="instagram-head"><SectionTitle eyebrow="@ELA_SIVAOM">{t("A little more on Instagram", "இன்ஸ்டாகிராமில் இன்னும் கொஞ்சம்", lang)}</SectionTitle><a className="text-link" href={instagramUrl} target="_blank" rel="noreferrer">{t("FOLLOW ALONG ↗", "தொடர்ந்து பாருங்கள் ↗", lang)}</a></div>
-      <div className="instagram-grid">{photos.map((photo, index) => <a href={instagramUrl} target="_blank" rel="noreferrer" key={photo} aria-label={`Instagram photo ${index + 1}`}><img src={imageUrl(photo, 550)} alt="" loading="lazy" /><span>↗</span></a>)}</div>
+      <Reveal className="instagram-head"><SectionTitle eyebrow="@ELA_SIVAOM">{t("A little more on Instagram", "இன்ஸ்டாகிராமில் இன்னும் கொஞ்சம்", lang)}</SectionTitle><a className="text-link" href={instagramUrl} target="_blank" rel="noreferrer">{t("FOLLOW ALONG ↗", "தொடர்ந்து பாருங்கள் ↗", lang)}</a></Reveal>
+      <Reveal className="instagram-grid">{photos.map((photo, index) => <a href={instagramUrl} target="_blank" rel="noreferrer" key={photo} aria-label={`Instagram photo ${index + 1}`}><img src={imageUrl(photo, 550)} alt="" loading="lazy" /><span>↗</span></a>)}</Reveal>
     </section>
   );
 }
 
 function PrivateGallery() {
-  const { lang } = useLanguage();
-  const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState("");
   return (
-    <>
-      <section className="private-gallery">
-        <div><span className="eyebrow">{t("ALREADY CELEBRATED WITH US?", "எங்களுடன் விழாவைக் கொண்டாடினீர்களா?", lang)}</span><h2>{t("Your memories, just for you.", "உங்கள் நினைவுகள், உங்களுக்காக.", lang)}</h2><p>{t("Open your private, password-protected photo gallery.", "கடவுச்சொல் பாதுகாப்புள்ள உங்கள் தனிப்பட்ட புகைப்படத் தொகுப்பைத் திறக்கவும்.", lang)}</p></div>
-        <button className="button button-outline" onClick={() => { setOpen(true); setMessage(""); }}>{t("CLIENT GALLERY LOGIN", "வாடிக்கையாளர் தொகுப்பைத் திறக்க", lang)} <span>↗</span></button>
-      </section>
-      <AnimatePresence>{open && <motion.div className="private-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label={t("Client gallery login", "வாடிக்கையாளர் தொகுப்பு உள்நுழைவு", lang)}>
-        <form className="private-form" onClick={(event) => event.stopPropagation()} onSubmit={(event) => { event.preventDefault(); setMessage(t("This is a gallery-login preview. Please use the private link shared by our studio.", "இது தொகுப்பு உள்நுழைவுக்கான முன்னோட்டம். ஸ்டுடியோ பகிர்ந்த தனிப்பட்ட இணைப்பைப் பயன்படுத்தவும்.", lang)); }}>
-          <button className="lightbox-close" type="button" onClick={() => setOpen(false)} aria-label={t("Close", "மூடு", lang)}>×</button><span className="eyebrow">{t("A LITTLE PRIVACY, PLEASE", "உங்கள் தனியுரிமைக்காக", lang)}</span><h2>{t("Welcome back", "மீண்டும் வரவேற்கிறோம்", lang)}</h2>
-          <label>{t("EMAIL ADDRESS", "மின்னஞ்சல் முகவரி", lang)}<input type="email" placeholder="you@example.com" required /></label><label>{t("GALLERY ACCESS CODE", "தொகுப்பு அணுகல் குறியீடு", lang)}<input type="password" placeholder="••••••••" required /></label>
-          <button className="button" type="submit">{t("OPEN MY GALLERY", "என் தொகுப்பைத் திறக்க", lang)}</button>{message && <p className="private-status" role="status">{message}</p>}
-        </form>
-      </motion.div>}</AnimatePresence>
-    </>
+    <section className="private-gallery">
+      <Reveal>
+        <div>
+        <span className="eyebrow">ALREADY CELEBRATED WITH US?</span>
+        <h2>Your memories, just for you.</h2>
+        <p>Open your private, password-protected photo gallery.</p>
+        </div>
+      </Reveal>
+      <Reveal delay={0.1}><a className="button button-outline" href="#gallery-login">CLIENT GALLERY LOGIN <span aria-hidden="true">↗</span></a></Reveal>
+    </section>
   );
 }
 
@@ -1033,16 +1394,15 @@ function Contact() {
                   else sessionStorage.removeItem("ela-capture-selected-package");
                 }}>
                   <option value="">{t("Choose a package", "ஒரு தொகுப்பைத் தேர்ந்தெடுக்கவும்", lang)}</option>
-                  <option value="Package 1 — ₹59,999">Package 1 — ₹59,999</option>
-                  <option value="Package 2 — ₹1,49,999">Package 2 — ₹1,49,999</option>
-                  <option value="Package 3 — ₹99,999">Package 3 — ₹99,999</option>
-                  <option value="Package 4 — ₹1,30,000">Package 4 — ₹1,30,000</option>
+                  <option value="Basic Package — ₹3,000 – ₹6,000">Basic Package — ₹3,000 – ₹6,000</option>
+                  <option value="Standard Package — ₹8,000 – ₹15,000">Standard Package — ₹8,000 – ₹15,000</option>
+                  <option value="Premium Package — ₹20,000 – ₹50,000+">Premium Package — ₹20,000 – ₹50,000+</option>
                 </select>
               </label>
             </div>
             <div className="form-pair">
               <label>{t("YOUR NAME", "உங்கள் பெயர்", lang)}<input name="name" type="text" autoComplete="name" placeholder={t("How should we call you?", "உங்களை எப்படி அழைக்கலாம்?", lang)} required /></label>
-              <label>{t("PHONE NUMBER", "தொலைபேசி எண்", lang)}<input name="phone" type="tel" autoComplete="tel" pattern="[+]?[0-9][0-9 ]{7,}" placeholder="+91 86083 37304" required /></label>
+              <label>{t("PHONE NUMBER", "தொலைபேசி எண்", lang)}<input name="phone" type="tel" autoComplete="tel" pattern="[+]?[0-9][0-9 ]{7,}" placeholder="+91 xxxxx xxxxx" required /></label>
             </div>
             <div className="form-pair">
               <label>{t("EVENT TYPE", "நிகழ்வு", lang)}<select name="event" required defaultValue=""><option value="" disabled>{t("Choose your occasion", "நிகழ்வைத் தேர்ந்தெடுக்கவும்", lang)}</option>{categories.map((category) => <option value={category.id} key={category.id}>{t(category.en, category.ta, lang)}</option>)}</select></label>
@@ -1058,34 +1418,85 @@ function Contact() {
             </div>
             <div className="form-bottom"><button className="button" type="submit">{t("SEND AN ENQUIRY", "விவரம் அனுப்புங்கள்", lang)} <span aria-hidden="true">↗</span></button><span aria-live="polite">{submitted ? t("Thank you. This preview doesn’t deliver bookings yet — please call or WhatsApp to confirm your date.", "நன்றி. இந்த முன்னோட்டம் முன்பதிவை அனுப்பாது — தேதியை உறுதிசெய்ய அழைக்கவும் அல்லது வாட்ஸ்அப் செய்யவும்.", lang) : t("WE’LL BE IN TOUCH SOON.", "விரைவில் உங்களைத் தொடர்புகொள்கிறோம்.", lang)}</span></div>
           </form>
-          <div className="contact-quick-links"><a href="tel:+918608337304">☎ {t("CALL NOW", "இப்போதே அழைக்கவும்", lang)}</a><a href="https://wa.me/918608337304" target="_blank" rel="noreferrer">◉ WHATSAPP</a></div>
+          <div className="contact-quick-links"><a href="tel:+918778250699">☎ {t("CALL NOW", "இப்போதே அழைக்கவும்", lang)}</a><a href="https://wa.me/918778250699" target="_blank" rel="noreferrer">◉ WHATSAPP</a></div>
         </Reveal>
         <Reveal className="contact-photo" delay={0.1}><img src={imageUrl("photo-1591604466107-ec97de577aff", 1000)} alt={t("A wedding detail in warm light", "மென்மையான ஒளியில் திருமண அலங்காரம்", lang)} loading="lazy" /><span>{t("YOUR STORY STARTS HERE", "உங்கள் கதை இங்கே தொடங்குகிறது", lang)}</span></Reveal>
       </div>
-      <div className="map-row"><div><span className="eyebrow">{t("COME BY FOR A CUP OF FILTER COFFEE", "ஃபில்டர் காபிக்காக வாருங்கள்", lang)}</span><h3>{t("Erode, Tamil Nadu", "ஈரோடு, தமிழ்நாடு", lang)}</h3><p>Erode, Tamil Nadu 638001, India</p></div><iframe title={t("Map showing Ela Capture in Erode", "ஈரோட்டில் எலா கேப்ச்சர் ஸ்டுடியோவைக் காட்டும் வரைபடம்", lang)} src="https://maps.google.com/maps?q=Erode%2C%20Tamil%20Nadu&t=&z=13&ie=UTF8&iwloc=&output=embed" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>
+      <Reveal className="map-row"><div><span className="eyebrow">{t("COME BY FOR A CUP OF FILTER COFFEE", "ஃபில்டர் காபிக்காக வாருங்கள்", lang)}</span><h3>{t("Erode, Tamil Nadu", "ஈரோடு, தமிழ்நாடு", lang)}</h3><p>Erode, Tamil Nadu 638001, India</p></div><iframe title={t("Map showing Ela Capture in Erode", "ஈரோட்டில் எலா கேப்ச்சர் ஸ்டுடியோவைக் காட்டும் வரைபடம்", lang)} src="https://maps.google.com/maps?q=Erode%2C%20Tamil%20Nadu%2C%20India&z=13&output=embed" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></Reveal>
     </section>
   );
 }
 
 function Footer() {
-  const { lang } = useLanguage();
   return (
-    <footer className="site-footer">
-      <KolamDivider className="footer-kolam" />
-      <div className="footer-main">
-        <div className="footer-brand"><a className="brand" href="#home" aria-label="Ela Capture home"><img className="brand-logo footer-logo" src="/ela-capture-logo.png" alt="Ela Capture" /></a><p>{t("Photographs that honour where we come from — and who we love.", "நம் மரபையும் நாம் நேசிப்பவர்களையும் போற்றும் புகைப்படங்கள்.", lang)}</p></div>
-        <div className="footer-column"><span className="footer-heading">{t("GET IN TOUCH", "தொடர்புக்கு", lang)}</span><a href="mailto:vanakkam@thangamalar.in">vanakkam@thangamalar.in</a><a href="tel:+918608337304">+91 86083 37304</a><a href="https://wa.me/918608337304" target="_blank" rel="noreferrer">WHATSAPP ↗</a></div>
-        <div className="footer-column"><span className="footer-heading">{t("OUR STUDIO", "எங்கள் ஸ்டுடியோ", lang)}</span><p>Erode, Tamil Nadu 638001<br />India</p><a href="#contact">{t("FIND US ON THE MAP ↗", "வரைபடத்தில் எங்களைக் காண ↗", lang)}</a></div>
-        <div className="footer-column footer-social"><span className="footer-heading">{t("FOLLOW OUR STORIES", "எங்கள் கதைகளைப் பாருங்கள்", lang)}</span><div>{socials.map((name) => <SocialIcon name={name} key={name} />)}</div><p><a href={instagramUrl} target="_blank" rel="noreferrer">@ela_sivaom</a></p></div>
-      </div>
-      <div className="footer-bottom"><span>© {new Date().getFullYear()} ELA CAPTURE</span><span>MADE WITH <b>♥</b> IN ERODE, TAMIL NADU</span><a href="#home">{t("BACK TO TOP ↑", "மேலே செல்ல ↑", lang)}</a></div>
-    </footer>
+    <>
+      <div className="footer-cta-border" aria-hidden="true" />
+      <section className="footer-cta" aria-label="Book a photography session">
+        <Reveal className="footer-cta-inner">
+          <div>
+            <h2>Let&apos;s capture your special moments</h2>
+            <p lang="ta">உங்கள் சிறப்பான தருணங்களைப் படமாக்குவோம்</p>
+          </div>
+          <div className="footer-cta-actions">
+            <a className="button footer-book-button" href="#events" onClick={(event) => { event.preventDefault(); goToSection("events"); }}>BOOK NOW <span aria-hidden="true">↗</span></a>
+            <a className="button footer-whatsapp-button" href="https://wa.me/918778250699" rel="noreferrer" target="_blank">WHATSAPP <span aria-hidden="true">↗</span></a>
+          </div>
+        </Reveal>
+      </section>
+      <footer className="site-footer">
+        <KolamDivider className="footer-kolam" />
+        <Reveal className="footer-main">
+          <div className="footer-brand">
+            <a className="footer-logo-link" href="#home" aria-label="Ela Capture home">
+              <img src="/ela-capture-logo.png" alt="Ela Capture" />
+            </a>
+            <strong>Capturing Your Memories</strong>
+            <p>Wedding, baby, event and cinematic photography in Erode, Tamil Nadu.</p>
+            <div className="footer-socials" aria-label="Social media">
+              {footerSocials.map((name) => <SocialIcon name={name} key={name} />)}
+            </div>
+          </div>
+          <nav className="footer-column" aria-label="Quick links">
+            <span className="footer-heading">QUICK LINKS</span>
+            <a href="#home">Home</a>
+            <a href="#about">About</a>
+            <a href="#portfolio">Portfolio</a>
+            <a href="#events">Services</a>
+            <a href="#blog">Blog</a>
+            <a href="#contact">Contact</a>
+            <a href="#gallery-login">Client Gallery Login</a>
+          </nav>
+          <div className="footer-column footer-service-list">
+            <span className="footer-heading">OUR SERVICES</span>
+            {footerServices.map((service) => <a href="#events" key={service}>{service}</a>)}
+          </div>
+          <div className="footer-column footer-contact">
+            <span className="footer-heading">CONTACT</span>
+            <p>Erode, Tamil Nadu 638001, India</p>
+            <a href="tel:+918778250699">+91 87782 50699</a>
+            <a href="mailto:vanakkam@thangamalar.in">vanakkam@thangamalar.in</a>
+            <p><strong>Studio hours</strong><br />By appointment — call or WhatsApp to confirm.</p>
+            <a className="footer-directions" href="https://www.google.com/maps/dir/?api=1&destination=Ela%20Capture%2C%20Erode%2C%20Tamil%20Nadu" rel="noreferrer" target="_blank">GET DIRECTIONS ↗</a>
+          </div>
+        </Reveal>
+        <Reveal className="footer-bottom">
+          <span>© 2026 Ela Capture. All rights reserved.</span>
+          <div className="footer-legal-links">
+            <a href="mailto:vanakkam@thangamalar.in?subject=Privacy%20Policy">Privacy Policy</a>
+            <span aria-hidden="true">|</span>
+            <a href="mailto:vanakkam@thangamalar.in?subject=Terms">Terms</a>
+          </div>
+          <span className="footer-designed">Designed by Priya (IT)</span>
+          <a className="footer-top-link" href="#home" aria-label="Back to top"><span>BACK TO TOP</span><span aria-hidden="true">↑</span></a>
+        </Reveal>
+      </footer>
+    </>
   );
 }
 
 function FloatingActions() {
   const { lang } = useLanguage();
-  return <div className="floating-actions"><a className="call-button" href="tel:+918608337304" aria-label={t("Call Ela Capture", "எலா கேப்ச்சரை அழைக்க", lang)}>☎<span>{t("CALL", "அழைப்பு", lang)}</span></a><a className="whatsapp-button" href="https://wa.me/918608337304?text=Vanakkam%2C%20I%27d%20like%20to%20ask%20about%20a%20photoshoot." target="_blank" rel="noreferrer" aria-label={t("Message us on WhatsApp", "வாட்ஸ்அப்பில் தொடர்புகொள்ள", lang)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.4 8.4 0 0 1-12.4 7.4l-4.6 1.2 1.2-4.5a8.4 8.4 0 1 1 15.8-4.1Z" /><path d="M8.8 8.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.3 1 2.6 1.1 2.8 1.9 3 4.7 4.1c2.3.9 2.8.7 3.3.7s1.6-.7 1.8-1.3.2-1.2.1-1.3-.3-.2-.6-.4l-1.8-.9c-.2-.1-.4-.1-.6.2s-.7.9-.9 1.1-.3.2-.6.1a7.2 7.2 0 0 1-2.1-1.3 8 8 0 0 1-1.5-1.8c-.2-.3 0-.5.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5Z" /></svg><span>WHATSAPP</span></a></div>;
+  return <div className="floating-actions"><a className="call-button" href="tel:+918778250699" aria-label={t("Call Ela Capture", "எலா கேப்ச்சரை அழைக்க", lang)}>☎<span>{t("CALL", "அழைப்பு", lang)}</span></a><a className="whatsapp-button" href="https://wa.me/918778250699?text=Vanakkam%2C%20I%27d%20like%20to%20ask%20about%20a%20photoshoot." target="_blank" rel="noreferrer" aria-label={t("Message us on WhatsApp", "வாட்ஸ்அப்பில் தொடர்புகொள்ள", lang)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.4 8.4 0 0 1-12.4 7.4l-4.6 1.2 1.2-4.5a8.4 8.4 0 1 1 15.8-4.1Z" /><path d="M8.8 8.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.3 1 2.6 1.1 2.8 1.9 3 4.7 4.1c2.3.9 2.8.7 3.3.7s1.6-.7 1.8-1.3.2-1.2.1-1.3-.3-.2-.6-.4l-1.8-.9c-.2-.1-.4-.1-.6.2s-.7.9-.9 1.1-.3.2-.6.1a7.2 7.2 0 0 1-2.1-1.3 8 8 0 0 1-1.5-1.8c-.2-.3 0-.5.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5Z" /></svg><span>WHATSAPP</span></a></div>;
 }
 
 function AdminPage() {
@@ -1157,22 +1568,47 @@ function AdminPage() {
 function AppContent() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [selected, setSelected] = useState(null);
+  const [galleryPage, setGalleryPage] = useState(() => {
+    const route = window.location.hash.toLowerCase();
+    if (route === "#gallery-login") return "login";
+    if (route === "#client-gallery") return "client";
+    if (route === "#gallery-admin") return "gallery-admin";
+    return null;
+  });
   const [adminPage, setAdminPage] = useState(() => window.location.hash.toLowerCase() === "#admin");
+  const [servicePage, setServicePage] = useState(() => {
+    const match = window.location.hash.match(/^#service-([a-z0-9-]+)$/i);
+    return match ? match[1] : null;
+  });
   const [packagePage, setPackagePage] = useState(() => {
     const match = window.location.hash.match(/^#package-(1|2|3|4)$/i);
     return match ? match[1] : null;
   });
   useEffect(() => {
     const onHashChange = () => {
+      const route = window.location.hash.toLowerCase();
+      setGalleryPage(
+        route === "#gallery-login" ? "login"
+          : route === "#client-gallery" ? "client"
+            : route === "#gallery-admin" ? "gallery-admin"
+              : null,
+      );
       setAdminPage(window.location.hash.toLowerCase() === "#admin");
+      const serviceMatch = window.location.hash.match(/^#service-([a-z0-9-]+)$/i);
+      setServicePage(serviceMatch ? serviceMatch[1] : null);
       const match = window.location.hash.match(/^#package-(1|2|3|4)$/i);
       setPackagePage(match ? match[1] : null);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
-  if (adminPage) return <AdminPage />;
-  if (packagePage) return <PackageDetailsPage packageId={packagePage} />;
+  const withFloatingActions = (page) => <>{page}<FloatingActions /></>;
+  if (galleryPage === "login") return withFloatingActions(<Suspense fallback={<main className="gallery-state-page">Opening the gallery login...</main>}><GalleryLoginPage /></Suspense>);
+  if (galleryPage === "client") return withFloatingActions(<Suspense fallback={<main className="gallery-state-page">Opening your gallery...</main>}><ClientGalleryPage /></Suspense>);
+  if (galleryPage === "gallery-admin") return withFloatingActions(<Suspense fallback={<main className="gallery-state-page">Opening gallery administration...</main>}><GalleryAdminPage /></Suspense>);
+  if (adminPage) return withFloatingActions(<AdminPage />);
+  if (servicePage) return withFloatingActions(<ServiceDetailsPage serviceId={servicePage} />);
+  if (packagePage) return withFloatingActions(<PackageDetailsPage packageId={packagePage} />);
   return (
     <>
       <Header />
@@ -1182,7 +1618,6 @@ function AppContent() {
         <About />
         <EventShoots />
         <Portfolio activeFilter={activeFilter} setActiveFilter={setActiveFilter} selected={selected} setSelected={setSelected} />
-        <Pricing />
         <WorkGallery />
         <AlbumShowcase />
         <VideoShowcase />

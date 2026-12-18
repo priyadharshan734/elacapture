@@ -1,0 +1,5 @@
+[functions.gallery-login]
+verify_jwt = true
+
+[functions.create-gallery]
+verify_jwt = true

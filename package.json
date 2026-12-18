@@ -9,10 +9,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "framer-motion": "^12.23.12",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.80.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "swiper": "^14.5.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.13",
